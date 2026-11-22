@@ -1,0 +1,150 @@
+//! Sürüm denetimi: açılışta https://luhveres.com/latest.json okunur (kullanıcı isteği 22 Kasım 2026; gizlilik
+//! politikası §9'a "güncelleme denetimi" maddesi web sitesi ajanınca eklendi). İstekte VERİ GÖNDERİLMEZ (GET; yalnız
+//! standart istek bilgisi). Biçim (web sitesi ajanıyla anlaşıldı):
+//!   {"version":"0.2.0","min_supported":"0.1.0","url_mac":"https://…","notes_url":"https://…","published":"2026-…"}
+//! - version bu sürümden yeniyse → "yeni" (uygulama açılır, "Yeni sürüm var" penceresi)
+//! - bu sürüm min_supported'dan eskiyse → "desteklenmiyor" (uygulama açılmaz, indirme bağlantısı gösterilir;
+//!   beta bitince eski sürümleri durdurmanın yolu)
+//! - 404, ağ hatası, bozuk JSON → "bilinmiyor": SESSİZCE geçilir, kullanıcı ASLA kilitlenmez.
+//! Bağlantılar yalnız https ve luhveres.com (ya da alt alan adı) ise kullanılır.
+
+use std::process::{Command, Stdio};
+
+use serde::{Deserialize, Serialize};
+
+const ADRES: &str = "https://luhveres.com/latest.json";
+pub const BU_SURUM: &str = env!("CARGO_PKG_VERSION");
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Surum {
+    /// "guncel" | "yeni" | "desteklenmiyor" | "bilinmiyor"
+    pub durum: &'static str,
+    pub bu: String,
+    pub son: Option<String>,
+    pub indir: Option<String>,
+    pub notlar: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Son {
+    version: String,
+    #[serde(default)]
+    min_supported: Option<String>,
+    #[serde(default)]
+    url_mac: Option<String>,
+    #[serde(default)]
+    notes_url: Option<String>,
+}
+
+/// "1.2.3" (ön ek "v" ve "-beta.1" gibi ek serbest) → (1,2,3)
+pub fn surum_sayilari(s: &str) -> Option<(u64, u64, u64)> {
+    let ana = s.trim().trim_start_matches(['v', 'V']).split(['-', '+']).next()?;
+    let mut p = ana.split('.');
+    let a = p.next()?.parse().ok()?;
+    let b = p.next().unwrap_or("0").parse().ok()?;
+    let c = p.next().unwrap_or("0").parse().ok()?;
+    Some((a, b, c))
+}
+
+fn guvenli_adres(u: Option<String>) -> Option<String> {
+    let u = u?.trim().to_string();
+    let ev = u.strip_prefix("https://")?;
+    let host = ev.split(['/', '?', '#']).next()?.to_ascii_lowercase();
+    (host == "luhveres.com" || host.ends_with(".luhveres.com")).then_some(u)
+}
+
+fn bilinmiyor(bu: &str) -> Surum {
+    Surum { durum: "bilinmiyor", bu: bu.into(), son: None, indir: None, notlar: None }
+}
+
+/// latest.json içeriğinden karar (saf fonksiyon: testlenir).
+pub fn hesapla(bu: &str, json: &str) -> Surum {
+    let Ok(s) = serde_json::from_str::<Son>(json) else { return bilinmiyor(bu) };
+    let (Some(b), Some(son)) = (surum_sayilari(bu), surum_sayilari(&s.version)) else { return bilinmiyor(bu) };
+    let en_dusuk = s.min_supported.as_deref().and_then(surum_sayilari);
+    let durum = if en_dusuk.is_some_and(|m| b < m) {
+        "desteklenmiyor"
+    } else if son > b {
+        "yeni"
+    } else {
+        "guncel"
+    };
+    Surum {
+        durum,
+        bu: bu.into(),
+        son: Some(s.version.trim().to_string()),
+        indir: guvenli_adres(s.url_mac),
+        notlar: guvenli_adres(s.notes_url),
+    }
+}
+
+fn adres() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(v) = std::env::var("LUHVERES_SURUM_ADRESI") {
+        return v;
+    }
+    ADRES.to_string()
+}
+
+/// Açılışta bir kez. En çok ≈ 6 sn; her hatada "bilinmiyor".
+pub fn denetle() -> Surum {
+    let c = Command::new("/usr/bin/curl")
+        .args(["-sS", "-L", "--max-time", "6", "--connect-timeout", "4", "--max-filesize", "65536"])
+        .args(["-A", &format!("LUHVERES-STUDIO/{BU_SURUM}"), "-w", "\n%{http_code}"])
+        .arg(adres())
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output();
+    let Ok(c) = c else { return bilinmiyor(BU_SURUM) };
+    if !c.status.success() {
+        return bilinmiyor(BU_SURUM);
+    }
+    let cikti = String::from_utf8_lossy(&c.stdout);
+    let (govde, kod) = cikti.trim_end().rsplit_once('\n').unwrap_or(("", ""));
+    if kod.trim() != "200" {
+        return bilinmiyor(BU_SURUM);
+    }
+    hesapla(BU_SURUM, govde)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn surum_karsilastirma() {
+        assert_eq!(surum_sayilari("0.1.0"), Some((0, 1, 0)));
+        assert_eq!(surum_sayilari("v1.2"), Some((1, 2, 0)));
+        assert_eq!(surum_sayilari("0.2.0-beta.1"), Some((0, 2, 0)));
+        assert_eq!(surum_sayilari("bozuk"), None);
+        assert!(surum_sayilari("0.10.0") > surum_sayilari("0.9.9"), "sayısal, yazı değil");
+    }
+
+    #[test]
+    fn kararlar() {
+        let j = |v: &str, m: &str| {
+            format!("{{\"version\":\"{v}\",\"min_supported\":\"{m}\",\"url_mac\":\"https://luhveres.com/download/mac\",\"notes_url\":\"https://luhveres.com/changelog/\",\"published\":\"2026-12-01\"}}")
+        };
+        assert_eq!(hesapla("0.1.0", &j("0.1.0", "0.1.0")).durum, "guncel");
+        let y = hesapla("0.1.0", &j("0.2.0", "0.1.0"));
+        assert_eq!((y.durum, y.son.as_deref(), y.indir.as_deref()), ("yeni", Some("0.2.0"), Some("https://luhveres.com/download/mac")));
+        assert_eq!(hesapla("0.1.0", &j("0.3.0", "0.2.0")).durum, "desteklenmiyor");
+        assert_eq!(hesapla("0.2.0", &j("0.1.0", "0.1.0")).durum, "guncel", "geliştirici sürümü yayındakinden yeni");
+        // min_supported yoksa yalnız "yeni"
+        assert_eq!(hesapla("0.1.0", "{\"version\":\"0.2.0\"}").durum, "yeni");
+        // bozuk / beklenmeyen → bilinmiyor (kilitlemez)
+        assert_eq!(hesapla("0.1.0", "<html>404</html>").durum, "bilinmiyor");
+        assert_eq!(hesapla("0.1.0", "{\"version\":\"x\"}").durum, "bilinmiyor");
+        assert_eq!(hesapla("0.1.0", "{}").durum, "bilinmiyor");
+    }
+
+    #[test]
+    fn yalniz_luhveres_baglantilari() {
+        let s = |u: &str| hesapla("0.1.0", &format!("{{\"version\":\"0.2.0\",\"url_mac\":\"{u}\"}}")).indir;
+        assert_eq!(s("https://indir.luhveres.com/LUHVERES-STUDIO-0.2.0-arm64.dmg").as_deref(), Some("https://indir.luhveres.com/LUHVERES-STUDIO-0.2.0-arm64.dmg"));
+        assert_eq!(s("http://luhveres.com/x"), None, "https değil");
+        assert_eq!(s("https://luhveres.com.kotu.site/x"), None, "benzer ad");
+        assert_eq!(s("https://kotuluhveres.com/x"), None, "sonek hilesi");
+        assert_eq!(s("https://evil.com/?luhveres.com"), None);
+    }
+}

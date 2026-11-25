@@ -1,5 +1,5 @@
-// Excerpt from LUHVERES STUDIO 0.1.0 — ui/src/destek.ts, lines 56-73 (unchanged; "..." = omitted).
-// Alıntı: ui/src/destek.ts, satır 56-73 (değiştirilmedi).
+// Excerpt from LUHVERES STUDIO 0.1.1 — ui/src/destek.ts, lines 57-74 (unchanged; "..." = omitted).
+// Alıntı: ui/src/destek.ts, satır 57-74 (değiştirilmedi).
 
 /** E-postaya ve panoya giden tanılama satırları (kişisel bilgi ve anahtar yok). */
 export async function tanilama(ref: string): Promise<string> {

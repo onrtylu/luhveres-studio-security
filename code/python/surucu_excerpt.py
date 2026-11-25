@@ -1,9 +1,10 @@
-# Excerpt from LUHVERES STUDIO 0.1.0 — ui/surucu.py, lines 446-473 (unchanged; "..." = omitted).
-# Alıntı: ui/surucu.py, satır 446-473 (değiştirilmedi).
+# Excerpt from LUHVERES STUDIO 0.1.1 — ui/surucu.py, lines 503-531 (unchanged; "..." = omitted).
+# Alıntı: ui/surucu.py, satır 503-531 (değiştirilmedi).
 
 # Kullanıcı kararı (2026-11-18): bitince dosyalar videonun yanındaki "<video>_LUHVERES/" klasörüne çıkar.
 # Ara dosyalar (ses, harita, önizleme, plan, günlük) çalışma klasöründe kalır.
-_TESLIM: Dict[str, Any] = {"klasor": None, "yeni": False, "bizim": []}  # bizim: bu koşuda teslime yazılan dosyalar
+# bizim: bu koşuda teslime yazılan dosyalar; geri: teslim yolu → (önbellek yolu, kimlik): yarıda kalırsa geri taşınır
+_TESLIM: Dict[str, Any] = {"klasor": None, "yeni": False, "bizim": [], "geri": {}}
 _YAKALANAN: Dict[str, Any] = {"ham_plan": None, "depo_ozet": None}
 
 
@@ -24,7 +25,7 @@ def teslim_klasoru(video: Path) -> Path:
             deneme = aday / ".yazma_denemesi"
             deneme.write_text("", encoding="utf-8")
             deneme.unlink()
-            _TESLIM.update(klasor=aday, yeni=yeni, bizim=[])
+            _TESLIM.update(klasor=aday, yeni=yeni, bizim=[], geri={})
             return aday
         except OSError:
             continue

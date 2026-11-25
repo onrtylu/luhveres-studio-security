@@ -7,12 +7,72 @@
 //!   beta bitince eski sürümleri durdurmanın yolu)
 //! - 404, ağ hatası, bozuk JSON → "bilinmiyor": SESSİZCE geçilir, kullanıcı ASLA kilitlenmez.
 //! Bağlantılar yalnız https ve luhveres.com (ya da alt alan adı) ise kullanılır.
+//!
+//! Program içinden güncelleme (kullanıcı kararı 25 Kasım 2026; `kur`): aynı latest.json'a Tauri güncelleyicisinin
+//! alanları eklenir: `"platforms": {"darwin-aarch64": {"url": "https://indir.luhveres.com/…app.tar.gz",
+//! "signature": "<.sig içeriği>"}}` (bilinmeyen alanları iki taraf da yok sayar). Arşiv, paketlemede depo DIŞINDAKİ
+//! gizli anahtarla imzalanır (`paketle.sh`); uygulama yalnız herkese açık yarısını taşır (tauri.conf.json
+//! plugins.updater.pubkey) ve imzası tutmayan arşivi KURMAZ. İndirme yalnız https + luhveres.com. Kurulum eski
+//! uygulamanın yerine geçer (gerekirse macOS yönetici parolası sorar), sonra uygulama yeniden açılır. İsteğe veri
+//! eklenmez. Lisans, anahtarlar, ayarlar ve modeller uygulamanın dışında durur: güncellemede yerinde kalır.
 
 use std::process::{Command, Stdio};
 
 use serde::{Deserialize, Serialize};
 
 const ADRES: &str = "https://luhveres.com/latest.json";
+
+/// Güncelleme denetiminin adresi. Sanal makine denemesi için LUHVERES_GUNCELLEME_ADRESI ile değiştirilebilir (yalnız
+/// https); kurulacak arşivin imzası yine paketteki herkese açık anahtarla denetlenir, adres değişse de imzasız kod kurulmaz.
+fn guncelleme_adresi() -> (String, bool) {
+    match std::env::var("LUHVERES_GUNCELLEME_ADRESI") {
+        Ok(v) if v.starts_with("https://") => (v, true),
+        _ => (ADRES.to_string(), false),
+    }
+}
+
+#[derive(Serialize, Clone)]
+pub struct Ilerleme {
+    pub indirilen: u64,
+    pub toplam: Option<u64>,
+}
+
+/// İndirir, imzayı denetler, kurar. Döner: kurulan sürüm; yeni sürüm yoksa None. Sonrası: `app.restart()`.
+pub async fn kur(app: &tauri::AppHandle, bildir: impl Fn(Ilerleme)) -> Result<Option<String>, String> {
+    use tauri_plugin_updater::UpdaterExt;
+
+    let (adres, deneme) = guncelleme_adresi();
+    let url = tauri::Url::parse(&adres).map_err(|e| e.to_string())?;
+    let guncelleyici = app
+        .updater_builder()
+        .endpoints(vec![url])
+        .map_err(|e| e.to_string())?
+        .configure_client(|c| c.connect_timeout(std::time::Duration::from_secs(15)))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let Some(g) = guncelleyici.check().await.map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    if !deneme && guvenli_adres(Some(g.download_url.to_string())).is_none() {
+        return Err(format!("indirme adresi kabul edilmedi: {}", g.download_url));
+    }
+    let surum = g.version.clone();
+    let mut indirilen: u64 = 0;
+    let mut son_bildirim = std::time::Instant::now();
+    g.download_and_install(
+        |parca, toplam| {
+            indirilen += parca as u64;
+            if son_bildirim.elapsed().as_millis() >= 250 || toplam == Some(indirilen) {
+                son_bildirim = std::time::Instant::now();
+                bildir(Ilerleme { indirilen, toplam });
+            }
+        },
+        || {},
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    Ok(Some(surum))
+}
 pub const BU_SURUM: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Serialize, Clone, Debug, PartialEq)]

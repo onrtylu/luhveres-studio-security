@@ -1,4 +1,4 @@
-// Excerpt from LUHVERES STUDIO 0.1.0 — ui/src-tauri/src/lisans.rs, lines 1-19, 31-32, 162-181, 221-253 (unchanged; "..." = omitted).
+// Excerpt from LUHVERES STUDIO 0.1.1 — ui/src-tauri/src/lisans.rs, lines 1-19, 31-32, 162-181, 221-253 (unchanged; "..." = omitted).
 // Alıntı: lisans.rs, satır 1-19, 31-32, 162-181, 221-253 (değiştirilmedi).
 // Shows exactly what the app sends to the LUHVERES license server: the license key and a random device id.
 // The license decision logic is not published.

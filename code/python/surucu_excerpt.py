@@ -1,5 +1,5 @@
-# Excerpt from LUHVERES STUDIO 0.1.1 — ui/surucu.py, lines 503-531 (unchanged; "..." = omitted).
-# Alıntı: ui/surucu.py, satır 503-531 (değiştirilmedi).
+# Excerpt from LUHVERES STUDIO 0.1.2 — ui/surucu.py, lines 521-549 (unchanged; "..." = omitted).
+# Alıntı: ui/surucu.py, satır 521-549 (değiştirilmedi).
 
 # Kullanıcı kararı (2026-11-18): bitince dosyalar videonun yanındaki "<video>_LUHVERES/" klasörüne çıkar.
 # Ara dosyalar (ses, harita, önizleme, plan, günlük) çalışma klasöründe kalır.

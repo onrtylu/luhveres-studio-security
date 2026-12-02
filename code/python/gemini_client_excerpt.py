@@ -1,4 +1,4 @@
-# Excerpt from LUHVERES STUDIO 0.1.1 — core/ai_agent/gemini_client.py, lines 366-376, 434-439, 449-456 (unchanged; "..." = omitted).
+# Excerpt from LUHVERES STUDIO 0.1.2 — core/ai_agent/gemini_client.py, lines 366-376, 434-439, 449-456 (unchanged; "..." = omitted).
 # Alıntı: core/ai_agent/gemini_client.py, satır 366-376, 434-439, 449-456 (değiştirilmedi).
 #
 # `key` = the user's own Gemini API key (read from the GEMINI_API_KEY_1..N environment variables that the app sets

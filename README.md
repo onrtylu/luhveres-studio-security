@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](BENIOKU.md)
 
-The editing engine of LUHVERES STUDIO is closed source. The code that touches your Gemini API key and your videos is published here so that anyone can read it. The files come **unchanged** from the source code of version 0.1.0. Code comments are in Turkish.
+The editing engine of LUHVERES STUDIO is closed source. The code that touches your Gemini API key and your videos is published here so that anyone can read it. The files come **unchanged** from the source code of version 0.1.2. Code comments are in Turkish.
 
 ## In short
 
@@ -19,11 +19,12 @@ The editing engine of LUHVERES STUDIO is closed source. The code that touches yo
 | **Your original video** | On your Mac, where you put it. It is never uploaded. | **No** | — | A network monitor shows no large upload of it (see below). |
 | **360p copy of the video + transcript** | Goes to Google Gemini **with your key** for the edit plan (set protection also sends short clips cut from this copy). It is deleted from Google once the answer arrives; if deletion fails, Google deletes it automatically within 48 hours. | **No** | [`gemini_client_excerpt.py`](code/python/gemini_client_excerpt.py) | Check your own usage in Google AI Studio. |
 | **Audio cleanup, transcription (Whisper), cutting, video output** | Runs entirely on your Mac. | **No** | — | — |
-| **Results** (Premiere XML, video, subtitles) | A `<video name>_LUHVERES` folder next to your video. If that folder can't be written, `Movies/LUHVERES` is used. Existing results are never overwritten. | **No** | [`surucu_excerpt.py`](code/python/surucu_excerpt.py) | Open the folder in Finder. |
+| **Results** (Premiere XML, DaVinci `.otio`, video, subtitles) | A `<video name>_LUHVERES` folder next to your video. If that folder can't be written, `Movies/LUHVERES` is used. Existing results are never overwritten. | **No** | [`surucu_excerpt.py`](code/python/surucu_excerpt.py) | Open the folder in Finder. |
 | **Intermediate files and logs** | `~/Library/Application Support/studio.luhveres.arayuz/calisma` (you can move it to another drive in Settings → Cache). | **No** | [`ayarlar_excerpt.rs`](code/rust/ayarlar_excerpt.rs) | In Finder: Go → Go to Folder… and paste the path. |
 | **License key + device id** | Checked with the LUHVERES license server when the app opens. The device id is generated **at random** on first launch. It is **not** your serial number, user name, computer name or any hardware id. | **Yes**, only these two | [`lisans_excerpt.rs`](code/rust/lisans_excerpt.rs) | See the `LUHVERES_STUDIO_Cihaz` entry in Keychain Access. |
 | **Update check** | On launch the app reads `luhveres.com/latest.json`. No data is sent. | Only standard request data (such as the IP address any website sees) | [`guncelleme.rs`](code/rust/guncelleme.rs) | — |
 | **In-app update** (from 0.1.1) | Only if you choose "Update now": the new version is downloaded from `indir.luhveres.com`. The app installs it only if it carries LUHVERES's signature (the public half of the key is built into the app); otherwise it refuses. Your keys, license, settings and models stay where they are. | Only standard request data | [`guncelleme.rs`](code/rust/guncelleme.rs) (`kur`) | The download page lists each file's SHA-256. |
+| **DaVinci Resolve color script** (from 0.1.2) | Only if you press "Install DaVinci script" on the Results screen: one file, `LUHVERES.lua`, is copied into DaVinci's own scripts folder (`~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility/`). No other DaVinci file is touched. The script runs only when you pick it in DaVinci (Workspace → Scripts); it only reads the markers of the open timeline and sets clip colors. It opens no files and makes no network connections. | **No** | [`davinci.rs`](code/rust/davinci.rs), [`LUHVERES.lua`](code/davinci/LUHVERES.lua) | Open that folder in Finder; the script is plain text. |
 | **AI models** (Whisper, audio cleanup) | Downloaded from Hugging Face on first use. This is only a file download; none of your data is sent. | **No** | — | — |
 | **"Report a problem" email** | Sent only if you send it, from your own mail app. It contains the version, interface language, processor and memory. No key, file path or video name. | Only if you send it | [`destek_excerpt.ts`](code/ui/destek_excerpt.ts) | You see the email's content before sending it. |
 

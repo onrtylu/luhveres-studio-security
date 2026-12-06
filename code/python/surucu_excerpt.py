@@ -1,5 +1,23 @@
-# Excerpt from LUHVERES STUDIO 0.1.2 — ui/surucu.py, lines 521-549 (unchanged; "..." = omitted).
-# Alıntı: ui/surucu.py, satır 521-549 (değiştirilmedi).
+# Excerpt from LUHVERES STUDIO 0.2.0 — ui/surucu.py, lines 162-175 and 556-597 (unchanged; "..." = omitted).
+# Alıntı: ui/surucu.py, satır 162-175 ve 556-597 (değiştirilmedi).
+
+# Araçların teslim klasörü adı: <video>_LUHVERES_<araç> (kullanıcı isteği 6 Ara: aynı videoya birkaç araç
+# çalışınca klasörler karışmasın). Ek arayüz dilinde (kullanıcı isteği 6 Ara: "arayüz hangi dildeyse ona göre");
+# Türkçede araçların ekrandaki adları. Dosya adları (_clips.xml, .srt…) dilden bağımsız kalır. Studio'nunki
+# <video>_LUHVERES kalır.
+ARAC_KLASOR_EKI = {
+    "tr": {"sessizlik": "_sessizlik_kesici", "altyazi": "_yazıya_dökme", "kare": "_kare_hızı", "ses": "_ses_temizleme"},
+    "en": {"sessizlik": "_silence_cut", "altyazi": "_transcript", "kare": "_frame_rate", "ses": "_clean_audio"},
+}
+
+
+def arac_klasor_eki(arac: str, dil: Optional[str] = None) -> str:
+    """Toolbox aracının teslim klasörü eki, arayüz dilinde (dil verilmezse isteğin dili; bilinmiyorsa Türkçe)."""
+    d = dil or _DIL["dil"]
+    return ARAC_KLASOR_EKI["en" if d == "en" else "tr"][arac]
+
+
+# ...
 
 # Kullanıcı kararı (2026-11-18): bitince dosyalar videonun yanındaki "<video>_LUHVERES/" klasörüne çıkar.
 # Ara dosyalar (ses, harita, önizleme, plan, günlük) çalışma klasöründe kalır.
@@ -8,25 +26,38 @@ _TESLIM: Dict[str, Any] = {"klasor": None, "yeni": False, "bizim": [], "geri": {
 _YAKALANAN: Dict[str, Any] = {"ham_plan": None, "depo_ozet": None}
 
 
-def teslim_klasoru(video: Path) -> Path:
-    """<video klasörü>/<ad>_LUHVERES; doluysa _2, _3… (eski sonuçların üzerine yazılmaz).
-    Video klasörüne yazılamıyorsa (salt okunur disk, kamera kartı) ~/Movies/LUHVERES/ altına."""
+def teslim_klasoru(video: Path, cikti: Optional[Path] = None, ek: str = "") -> Path:
+    """<kök>/<ad>_LUHVERES<ek>; doluysa _2, _3… (eski sonuçların üzerine yazılmaz). ek: Toolbox aracının adı
+    (ARAC_KLASOR_EKI, ör. "_transcript"); Studio'da boş. Kök: kullanıcının seçtiği çıktı
+    klasörü (Ayarlar → Çıktı klasörü, 0.2.0 F1), yoksa videonun klasörü. Seçilen klasöre ulaşılamıyorsa (disk takılı
+    değil, yazılamıyor) uyarı olayı + videonun yanı; oraya da yazılamıyorsa (salt okunur disk, kamera kartı)
+    ~/Movies/LUHVERES/ altına."""
     def ilk_bos(kok: Path) -> Path:
-        aday, n = kok / ("%s_LUHVERES" % video.stem), 2
+        aday, n = kok / ("%s_LUHVERES%s" % (video.stem, ek)), 2
         while aday.exists() and any(aday.iterdir()):
-            aday, n = kok / ("%s_LUHVERES_%d" % (video.stem, n)), n + 1
+            aday, n = kok / ("%s_LUHVERES%s_%d" % (video.stem, ek, n)), n + 1
         return aday
 
-    for kok in (video.parent, Path.home() / "Movies" / "LUHVERES"):
+    kokler = ([cikti] if cikti else []) + [video.parent, Path.home() / "Movies" / "LUHVERES"]
+    for kok in kokler:
+        # Seçilen klasör AÇILMAZ: takılı olmayan diskin yolu (/Volumes/SSD/...) başka yerde sahte klasör olmasın
+        if kok is cikti and not cikti.is_dir():
+            continue
         aday = ilk_bos(kok)
         try:
             yeni = not aday.exists()
-            aday.mkdir(parents=True, exist_ok=True)
+            aday.mkdir(parents=kok is not cikti, exist_ok=True)
             deneme = aday / ".yazma_denemesi"
             deneme.write_text("", encoding="utf-8")
             deneme.unlink()
-            _TESLIM.update(klasor=aday, yeni=yeni, bizim=[], geri={})
-            return aday
         except OSError:
             continue
+        _TESLIM.update(klasor=aday, yeni=yeni, bizim=[], geri={})
+        if cikti and kok is not cikti:
+            print("çıktı klasörüne ulaşılamadı: %s → %s" % (cikti, aday), file=sys.stderr, flush=True)
+            olay(tur="uyari", adim="hazirlik", mesaj=_m(
+                "Seçtiğiniz çıktı klasörüne ulaşılamadı (%s; disk takılı mı?). Sonuçlar şuraya yazılıyor: %s",
+                "Your chosen output folder isn't reachable (%s; is the drive connected?). Results are going to: %s",
+            ) % (cikti, aday))
+        return aday
     raise Basarisiz("hazirlik", _m("Sonuçların yazılacağı bir klasör açılamadı.", "Couldn't create a folder for the results."))

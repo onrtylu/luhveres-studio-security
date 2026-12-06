@@ -62,17 +62,47 @@ pub fn kaydet_servis_etiket(servis: &str, id: &str, anahtar: &str, etiket: &str)
 }
 
 pub fn oku_servis(servis: &str, id: &str) -> Option<String> {
-    gecerli_kimlik(id).ok()?;
-    let c = Command::new("/usr/bin/security")
-        .args(["find-generic-password", "-a", id, "-s", servis, "-w"])
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-    if !c.status.success() {
-        return None;
+    oku_servis_ayrintili(servis, id).ok()
+}
+
+/// `security` "bulunamadı" çıkış kodu (errSecItemNotFound). Başka kod = kayıt var ama okunamadı (Anahtar Zinciri kilitli,
+/// izin penceresi reddedildi ya da zaman aşımı).
+pub const BULUNAMADI: i32 = 44;
+
+/// Okuma sonucu. Hata: `security`'nin çıkış kodu + kendi hata satırı (anahtarın kendisi DEĞİL; günlüğe yazılabilir).
+/// 6 Ara 2026: Studio'da kayıt dururken iki kez "bulunamadı" geldi, aynı komut kabuktan okuyordu → başarısız okuma
+/// kısa aralıkla iki kez daha denenir ve nedeni çağırana döner.
+pub fn oku_servis_ayrintili(servis: &str, id: &str) -> Result<String, (Option<i32>, String)> {
+    gecerli_kimlik(id).map_err(|e| (None, e))?;
+    let mut son = (None, String::new());
+    for deneme in 0..3 {
+        if deneme > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+        }
+        match Command::new("/usr/bin/security")
+            .args(["find-generic-password", "-a", id, "-s", servis, "-w"])
+            .stdin(Stdio::null())
+            .output()
+        {
+            Err(e) => son = (None, format!("security başlatılamadı: {e}")),
+            Ok(c) if c.status.success() => {
+                let k = String::from_utf8_lossy(&c.stdout).trim().to_string();
+                if !k.is_empty() {
+                    return Ok(k);
+                }
+                son = (Some(0), "boş değer".into());
+            }
+            Ok(c) => {
+                // -w başarısızken stdout boştur; stderr yalnız security'nin hata satırı (değer içermez)
+                let hata = String::from_utf8_lossy(&c.stderr).trim().chars().take(300).collect::<String>();
+                son = (c.status.code(), hata);
+                if c.status.code() == Some(BULUNAMADI) {
+                    break; // kayıt yok: yeniden denemek boşuna
+                }
+            }
+        }
     }
-    let k = String::from_utf8_lossy(&c.stdout).trim().to_string();
-    if k.is_empty() { None } else { Some(k) }
+    Err(son)
 }
 
 pub fn sil_servis(servis: &str, id: &str) -> Result<(), String> {
@@ -93,6 +123,9 @@ pub fn kaydet(id: &str, anahtar: &str) -> Result<(), String> {
 }
 pub fn oku(id: &str) -> Option<String> {
     oku_servis(SERVIS, id)
+}
+pub fn oku_ayrintili(id: &str) -> Result<String, (Option<i32>, String)> {
+    oku_servis_ayrintili(SERVIS, id)
 }
 pub fn sil(id: &str) -> Result<(), String> {
     sil_servis(SERVIS, id)

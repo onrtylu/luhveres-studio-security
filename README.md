@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](BENIOKU.md)
 
-The editing engine of LUHVERES STUDIO is closed source. The code that touches your Gemini API key and your videos is published here so that anyone can read it. The files come **unchanged** from the source code of version 0.1.2. Code comments are in Turkish.
+The editing engine of LUHVERES STUDIO is closed source. The code that touches your Gemini API key and your videos is published here so that anyone can read it. The files come **unchanged** from the source code of version 0.2.0. Code comments are in Turkish.
 
 ## In short
 
@@ -19,7 +19,7 @@ The editing engine of LUHVERES STUDIO is closed source. The code that touches yo
 | **Your original video** | On your Mac, where you put it. It is never uploaded. | **No** | — | A network monitor shows no large upload of it (see below). |
 | **360p copy of the video + transcript** | Goes to Google Gemini **with your key** for the edit plan (set protection also sends short clips cut from this copy). It is deleted from Google once the answer arrives; if deletion fails, Google deletes it automatically within 48 hours. | **No** | [`gemini_client_excerpt.py`](code/python/gemini_client_excerpt.py) | Check your own usage in Google AI Studio. |
 | **Audio cleanup, transcription (Whisper), cutting, video output** | Runs entirely on your Mac. | **No** | — | — |
-| **Results** (Premiere XML, DaVinci `.otio`, video, subtitles) | A `<video name>_LUHVERES` folder next to your video. If that folder can't be written, `Movies/LUHVERES` is used. Existing results are never overwritten. | **No** | [`surucu_excerpt.py`](code/python/surucu_excerpt.py) | Open the folder in Finder. |
+| **Results** (Premiere XML, DaVinci `.otio`, video, subtitles) | A `<video name>_LUHVERES` folder next to your video, or inside the folder you pick in Settings → Output folder (from 0.2.0). Toolbox tools add their name (for example `_LUHVERES_transcript`). If the chosen folder can't be reached, the folder next to the video is used; if that can't be written either, `Movies/LUHVERES`. Existing results are never overwritten. | **No** | [`surucu_excerpt.py`](code/python/surucu_excerpt.py) | Open the folder in Finder. |
 | **Intermediate files and logs** | `~/Library/Application Support/studio.luhveres.arayuz/calisma` (you can move it to another drive in Settings → Cache). | **No** | [`ayarlar_excerpt.rs`](code/rust/ayarlar_excerpt.rs) | In Finder: Go → Go to Folder… and paste the path. |
 | **License key + device id** | Checked with the LUHVERES license server when the app opens. The device id is generated **at random** on first launch. It is **not** your serial number, user name, computer name or any hardware id. | **Yes**, only these two | [`lisans_excerpt.rs`](code/rust/lisans_excerpt.rs) | See the `LUHVERES_STUDIO_Cihaz` entry in Keychain Access. |
 | **Update check** | On launch the app reads `luhveres.com/latest.json`. No data is sent. | Only standard request data (such as the IP address any website sees) | [`guncelleme.rs`](code/rust/guncelleme.rs) | — |

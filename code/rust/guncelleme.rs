@@ -1,7 +1,11 @@
 //! Sürüm denetimi: açılışta https://luhveres.com/latest.json okunur (kullanıcı isteği 22 Kasım 2026; gizlilik
 //! politikası §9'a "güncelleme denetimi" maddesi web sitesi ajanınca eklendi). İstekte VERİ GÖNDERİLMEZ (GET; yalnız
 //! standart istek bilgisi). Biçim (web sitesi ajanıyla anlaşıldı):
-//!   {"version":"0.2.0","min_supported":"0.1.0","url_mac":"https://…","notes_url":"https://…","published":"2026-…"}
+//!   {"version":"0.2.0","min_supported":"0.1.0","url_mac":"https://…","notes_url":"https://…","published":"2026-…",
+//!    "highlights":{"tr":["…","…"],"en":["…","…"]}}
+//! - highlights (isteğe bağlı, 0.2.0'dan beri; kullanıcı isteği 6 Ara 2026): "Yeni sürüm hazır" penceresinde madde madde
+//!   "Bu sürümde yeni" listesi. Düz metin (HTML yorumlanmaz), dil başına en çok YENILIK_EN_FAZLA madde, madde başına en çok
+//!   YENILIK_EN_UZUN karakter. Bozuk ya da yanlış türdeyse yok sayılır; sürüm denetimi yine çalışır.
 //! - version bu sürümden yeniyse → "yeni" (uygulama açılır, "Yeni sürüm var" penceresi)
 //! - bu sürüm min_supported'dan eskiyse → "desteklenmiyor" (uygulama açılmaz, indirme bağlantısı gösterilir;
 //!   beta bitince eski sürümleri durdurmanın yolu)
@@ -83,6 +87,40 @@ pub struct Surum {
     pub son: Option<String>,
     pub indir: Option<String>,
     pub notlar: Option<String>,
+    /// latest.json "highlights": pencerede gösterilen yenilikler (dil başına liste; yoksa boş)
+    pub yenilikler: Yenilikler,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq, Default)]
+pub struct Yenilikler {
+    pub tr: Vec<String>,
+    pub en: Vec<String>,
+}
+
+pub const YENILIK_EN_FAZLA: usize = 6;
+pub const YENILIK_EN_UZUN: usize = 160;
+
+/// "highlights" alanını gevşek okur: yanlış tür, boş madde, denetim karakteri elenir; uzun madde kısaltılır.
+fn yenilikleri_oku(v: Option<&serde_json::Value>) -> Yenilikler {
+    let dil = |ad: &str| -> Vec<String> {
+        let Some(liste) = v.and_then(|v| v.get(ad)).and_then(|x| x.as_array()) else { return Vec::new() };
+        liste
+            .iter()
+            .filter_map(|m| m.as_str())
+            .map(|m| m.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>())
+            .map(|m| m.split_whitespace().collect::<Vec<_>>().join(" "))
+            .filter(|m| !m.is_empty())
+            .map(|m| {
+                if m.chars().count() > YENILIK_EN_UZUN {
+                    m.chars().take(YENILIK_EN_UZUN - 1).collect::<String>().trim_end().to_string() + "…"
+                } else {
+                    m
+                }
+            })
+            .take(YENILIK_EN_FAZLA)
+            .collect()
+    };
+    Yenilikler { tr: dil("tr"), en: dil("en") }
 }
 
 #[derive(Deserialize)]
@@ -94,6 +132,9 @@ struct Son {
     url_mac: Option<String>,
     #[serde(default)]
     notes_url: Option<String>,
+    /// Bilerek serde_json::Value: yanlış biçimli "highlights" bütün latest.json'u bozmasın
+    #[serde(default)]
+    highlights: Option<serde_json::Value>,
 }
 
 /// "1.2.3" (ön ek "v" ve "-beta.1" gibi ek serbest) → (1,2,3)
@@ -114,7 +155,7 @@ fn guvenli_adres(u: Option<String>) -> Option<String> {
 }
 
 fn bilinmiyor(bu: &str) -> Surum {
-    Surum { durum: "bilinmiyor", bu: bu.into(), son: None, indir: None, notlar: None }
+    Surum { durum: "bilinmiyor", bu: bu.into(), son: None, indir: None, notlar: None, yenilikler: Yenilikler::default() }
 }
 
 /// latest.json içeriğinden karar (saf fonksiyon: testlenir).
@@ -135,6 +176,7 @@ pub fn hesapla(bu: &str, json: &str) -> Surum {
         son: Some(s.version.trim().to_string()),
         indir: guvenli_adres(s.url_mac),
         notlar: guvenli_adres(s.notes_url),
+        yenilikler: yenilikleri_oku(s.highlights.as_ref()),
     }
 }
 
@@ -206,5 +248,30 @@ mod tests {
         assert_eq!(s("https://luhveres.com.kotu.site/x"), None, "benzer ad");
         assert_eq!(s("https://kotuluhveres.com/x"), None, "sonek hilesi");
         assert_eq!(s("https://evil.com/?luhveres.com"), None);
+    }
+
+    #[test]
+    fn yenilikler() {
+        let j = |h: &str| hesapla("0.1.2", &format!("{{\"version\":\"0.2.0\",\"highlights\":{h}}}"));
+        // normal: iki dil, düz metin
+        let s = j(r#"{"tr":["Toolbox: 4 araç","Bölüm listesi"],"en":["Toolbox: 4 tools"]}"#);
+        assert_eq!(s.durum, "yeni");
+        assert_eq!(s.yenilikler.tr, vec!["Toolbox: 4 araç", "Bölüm listesi"]);
+        assert_eq!(s.yenilikler.en, vec!["Toolbox: 4 tools"]);
+        // yanlış tür: yok sayılır, sürüm denetimi BOZULMAZ
+        for kotu in [r#""metin""#, "[1,2]", "null", r#"{"tr":"tek metin","en":[1,{"a":2}]}"#] {
+            let s = j(kotu);
+            assert_eq!(s.durum, "yeni", "{kotu}");
+            assert_eq!(s.yenilikler, Yenilikler::default(), "{kotu}");
+        }
+        // alan yok: boş
+        assert_eq!(hesapla("0.1.2", r#"{"version":"0.2.0"}"#).yenilikler, Yenilikler::default());
+        // boş/denetim karakterli madde temizlenir, sayı ve uzunluk sınırı
+        let uzun = "a".repeat(400);
+        let s = j(&format!(r#"{{"tr":["  ","satır\nsonu\t ve  boşluk","{uzun}","3","4","5","6","7"]}}"#));
+        assert_eq!(s.yenilikler.tr.len(), YENILIK_EN_FAZLA);
+        assert_eq!(s.yenilikler.tr[0], "satır sonu ve boşluk");
+        assert_eq!(s.yenilikler.tr[1].chars().count(), YENILIK_EN_UZUN);
+        assert!(s.yenilikler.tr[1].ends_with('…'));
     }
 }

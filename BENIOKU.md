@@ -2,7 +2,7 @@
 
 [English](README.md) · **Türkçe**
 
-LUHVERES STUDIO'nun kurgu motoru kapalı kaynaktır. Ama Gemini API anahtarına ve videolarına dokunan kodu herkes görebilsin diye bu depoya koyduk. Buradaki dosyalar uygulamanın 0.1.2 sürümünün kaynak kodundan **değiştirilmeden** alınmıştır. Kod içindeki açıklamalar Türkçedir.
+LUHVERES STUDIO'nun kurgu motoru kapalı kaynaktır. Ama Gemini API anahtarına ve videolarına dokunan kodu herkes görebilsin diye bu depoya koyduk. Buradaki dosyalar uygulamanın 0.2.0 sürümünün kaynak kodundan **değiştirilmeden** alınmıştır. Kod içindeki açıklamalar Türkçedir.
 
 ## Kısaca
 
@@ -19,7 +19,7 @@ LUHVERES STUDIO'nun kurgu motoru kapalı kaynaktır. Ama Gemini API anahtarına 
 | **Orijinal videon** | Mac'inde, bıraktığın yerde. Hiçbir yere yüklenmez. | **Hayır** | — | Ağ izleme programında büyük bir yükleme görmezsin (aşağıya bak). |
 | **Videonun 360p kopyası + konuşma metni** | Kurgu planı için **senin anahtarınla** Google Gemini'ye gider (set koruması da bu kopyadan kesilmiş kısa parçaları gönderir). Cevap gelince Google'dan silinir; silme başarısız olursa Google kendisi 48 saat içinde siler. | **Hayır** | [`gemini_client_excerpt.py`](code/python/gemini_client_excerpt.py) | Google AI Studio'da kendi kullanım kayıtlarına bakabilirsin. |
 | **Ses temizleme, yazıya dökme (Whisper), kesme, video çıktısı** | Tamamen Mac'inde çalışır. | **Hayır** | — | — |
-| **Sonuçlar** (Premiere XML, DaVinci `.otio`, video, altyazı) | Videonun yanındaki `<video adı>_LUHVERES` klasörü. Oraya yazılamazsa `Filmler/LUHVERES`. Eski sonuçların üzerine yazılmaz. | **Hayır** | [`surucu_excerpt.py`](code/python/surucu_excerpt.py) | Finder'da klasörü aç. |
+| **Sonuçlar** (Premiere XML, DaVinci `.otio`, video, altyazı) | Videonun yanındaki `<video adı>_LUHVERES` klasörü ya da Ayarlar → Çıktı klasörü'nde seçtiğin klasör (0.2.0'dan itibaren). Toolbox araçları kendi adını ekler (ör. `_LUHVERES_yazıya_dökme`). Seçilen klasöre ulaşılamazsa videonun yanı, oraya da yazılamazsa `Filmler/LUHVERES`. Eski sonuçların üzerine yazılmaz. | **Hayır** | [`surucu_excerpt.py`](code/python/surucu_excerpt.py) | Finder'da klasörü aç. |
 | **Ara dosyalar ve günlükler** | `~/Library/Application Support/studio.luhveres.arayuz/calisma` (Ayarlar → Önbellek'ten başka bir diske alabilirsin). | **Hayır** | [`ayarlar_excerpt.rs`](code/rust/ayarlar_excerpt.rs) | Finder → Git → Klasöre Git… ile bu yolu aç. |
 | **Lisans anahtarı + cihaz numarası** | Uygulama açılırken LUHVERES lisans sunucusuna sorulur. Cihaz numarası ilk açılışta **rastgele** üretilir. Seri numarası, kullanıcı adı, bilgisayar adı ya da donanım bilgisi **değildir**. | **Evet**, yalnızca bu ikisi | [`lisans_excerpt.rs`](code/rust/lisans_excerpt.rs) | Anahtar Zinciri'nde `LUHVERES_STUDIO_Cihaz` kaydına bakabilirsin. |
 | **Güncelleme kontrolü** | Açılışta `luhveres.com/latest.json` okunur. Hiçbir veri gönderilmez. | Yalnızca standart istek bilgisi (her web sitesinin gördüğü IP adresi gibi) | [`guncelleme.rs`](code/rust/guncelleme.rs) | — |

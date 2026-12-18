@@ -1,5 +1,5 @@
-# Excerpt from LUHVERES STUDIO 0.2.0 — core/ai_agent/gemini_client.py, lines 366-376, 434-439, 449-456 (unchanged; "..." = omitted).
-# Alıntı: core/ai_agent/gemini_client.py, satır 366-376, 434-439, 449-456 (değiştirilmedi).
+# Excerpt from LUHVERES STUDIO 0.4.0 — core/ai_agent/gemini_client.py, lines 366-375, 434-436, 445-459 (unchanged; "..." = omitted).
+# Alıntı: core/ai_agent/gemini_client.py, satır 366-375, 434-436, 445-459 (değiştirilmedi).
 #
 # `key` = the user's own Gemini API key (read from the GEMINI_API_KEY_1..N environment variables that the app sets
 # only for this process, see code/rust/surucu_excerpt.rs). It is passed only to Google's official SDK (google-genai).
@@ -17,12 +17,9 @@
             uploaded = client.files.upload(file=str(yuklenecek_yol))
 
             # ...
-            # cleanup uploaded file
-            try:
-                client.files.delete(name=uploaded.name)
-            except Exception:
-                logger.exception("Yakalanan hata (logger.exception ile loglandı)")
-                pass
+            # Yüklenen dosya aşağıdaki finally'de silinir. Burada da siliniyordu: ikinci silme 403 alıp günlüğe
+            # "ERROR Yakalanan hata" + traceback düşüyordu (0.2.0 VM günlüğü, kurguya etkisi yok; 2026-12-11).
+            return parsed
         # ...
             continue
         finally:
@@ -32,3 +29,10 @@
                     client.files.delete(name=uploaded.name)
             except Exception:
                 logger.exception("Yakalanan hata (logger.exception ile loglandı)")
+                pass
+            if gecici_yol is not None:
+                try:
+                    gecici_yol.unlink(missing_ok=True)
+                except Exception:
+                    logger.exception("Yakalanan hata (logger.exception ile loglandı)")
+                    pass

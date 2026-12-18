@@ -1,13 +1,15 @@
-# Excerpt from LUHVERES STUDIO 0.2.0 — ui/surucu.py, lines 162-175 and 556-597 (unchanged; "..." = omitted).
-# Alıntı: ui/surucu.py, satır 162-175 ve 556-597 (değiştirilmedi).
+# Excerpt from LUHVERES STUDIO 0.4.0 — ui/surucu.py, lines 164-179 and 818-859 (unchanged; "..." = omitted).
+# Alıntı: ui/surucu.py, satır 164-179 ve 818-859 (değiştirilmedi).
 
 # Araçların teslim klasörü adı: <video>_LUHVERES_<araç> (kullanıcı isteği 6 Ara: aynı videoya birkaç araç
 # çalışınca klasörler karışmasın). Ek arayüz dilinde (kullanıcı isteği 6 Ara: "arayüz hangi dildeyse ona göre");
 # Türkçede araçların ekrandaki adları. Dosya adları (_clips.xml, .srt…) dilden bağımsız kalır. Studio'nunki
 # <video>_LUHVERES kalır.
 ARAC_KLASOR_EKI = {
-    "tr": {"sessizlik": "_sessizlik_kesici", "altyazi": "_yazıya_dökme", "kare": "_kare_hızı", "ses": "_ses_temizleme"},
-    "en": {"sessizlik": "_silence_cut", "altyazi": "_transcript", "kare": "_frame_rate", "ses": "_clean_audio"},
+    "tr": {"sessizlik": "_sessizlik_kesici", "altyazi": "_yazıya_dökme", "kare": "_kare_hızı", "ses": "_ses_temizleme",
+           "podcast": "_podcast"},
+    "en": {"sessizlik": "_silence_cut", "altyazi": "_transcript", "kare": "_frame_rate", "ses": "_clean_audio",
+           "podcast": "_podcast"},
 }
 
 
@@ -15,7 +17,6 @@ def arac_klasor_eki(arac: str, dil: Optional[str] = None) -> str:
     """Toolbox aracının teslim klasörü eki, arayüz dilinde (dil verilmezse isteğin dili; bilinmiyorsa Türkçe)."""
     d = dil or _DIL["dil"]
     return ARAC_KLASOR_EKI["en" if d == "en" else "tr"][arac]
-
 
 # ...
 

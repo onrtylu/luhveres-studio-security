@@ -1,4 +1,4 @@
-// Excerpt from LUHVERES STUDIO 0.4.0 — ui/src-tauri/src/ayarlar.rs, lines 42-45 and 65-67 (unchanged; "..." = omitted).
+// Excerpt from LUHVERES STUDIO 0.5.0 — ui/src-tauri/src/ayarlar.rs, lines 42-45 and 65-67 (unchanged; "..." = omitted).
 // Alıntı: ui/src-tauri/src/ayarlar.rs, satır 42-45 ve 65-67 (değiştirilmedi).
 
 pub fn uygulama_klasoru() -> PathBuf {

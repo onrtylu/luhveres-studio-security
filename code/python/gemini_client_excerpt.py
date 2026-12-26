@@ -1,5 +1,5 @@
-# Excerpt from LUHVERES STUDIO 0.4.0 — core/ai_agent/gemini_client.py, lines 366-375, 434-436, 445-459 (unchanged; "..." = omitted).
-# Alıntı: core/ai_agent/gemini_client.py, satır 366-375, 434-436, 445-459 (değiştirilmedi).
+# Excerpt from LUHVERES STUDIO 0.5.0 — core/ai_agent/gemini_client.py, lines 367-376, 435-437, 446-460 (unchanged; "..." = omitted).
+# Alıntı: core/ai_agent/gemini_client.py, satır 367-376, 435-437, 446-460 (değiştirilmedi).
 #
 # `key` = the user's own Gemini API key (read from the GEMINI_API_KEY_1..N environment variables that the app sets
 # only for this process, see code/rust/surucu_excerpt.rs). It is passed only to Google's official SDK (google-genai).

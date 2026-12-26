@@ -1,5 +1,5 @@
-// Excerpt from LUHVERES STUDIO 0.4.0 — ui/src-tauri/src/surucu.rs, lines 1-9 and 182-201 (unchanged; "..." = omitted).
-// Alıntı: ui/src-tauri/src/surucu.rs, satır 1-9 ve 182-201 (değiştirilmedi).
+// Excerpt from LUHVERES STUDIO 0.5.0 — ui/src-tauri/src/surucu.rs, lines 1-9 and 190-209 (unchanged; "..." = omitted).
+// Alıntı: ui/src-tauri/src/surucu.rs, satır 1-9 ve 190-209 (değiştirilmedi).
 
 //! Python sürücüsünü (ui/surucu.py) çalıştıran köprü.
 //!

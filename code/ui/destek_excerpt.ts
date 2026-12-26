@@ -1,4 +1,4 @@
-// Excerpt from LUHVERES STUDIO 0.4.0 — ui/src/destek.ts, lines 57-74 (unchanged; "..." = omitted).
+// Excerpt from LUHVERES STUDIO 0.5.0 — ui/src/destek.ts, lines 57-74 (unchanged; "..." = omitted).
 // Alıntı: ui/src/destek.ts, satır 57-74 (değiştirilmedi).
 
 /** E-postaya ve panoya giden tanılama satırları (kişisel bilgi ve anahtar yok). */

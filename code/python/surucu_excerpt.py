@@ -1,5 +1,5 @@
-# Excerpt from LUHVERES STUDIO 0.4.0 — ui/surucu.py, lines 164-179 and 818-859 (unchanged; "..." = omitted).
-# Alıntı: ui/surucu.py, satır 164-179 ve 818-859 (değiştirilmedi).
+# Excerpt from LUHVERES STUDIO 0.5.0 — ui/surucu_istek.py, lines 36-51, and ui/surucu_teslim.py, lines 19-23 and 34-70 (unchanged; "..." = omitted).
+# Alıntı: ui/surucu_istek.py, satır 36-51 ve ui/surucu_teslim.py, satır 19-23 ve 34-70 (değiştirilmedi).
 
 # Araçların teslim klasörü adı: <video>_LUHVERES_<araç> (kullanıcı isteği 6 Ara: aynı videoya birkaç araç
 # çalışınca klasörler karışmasın). Ek arayüz dilinde (kullanıcı isteği 6 Ara: "arayüz hangi dildeyse ona göre");
@@ -26,6 +26,7 @@ def arac_klasor_eki(arac: str, dil: Optional[str] = None) -> str:
 _TESLIM: Dict[str, Any] = {"klasor": None, "yeni": False, "bizim": [], "geri": {}}
 _YAKALANAN: Dict[str, Any] = {"ham_plan": None, "depo_ozet": None}
 
+# ...
 
 def teslim_klasoru(video: Path, cikti: Optional[Path] = None, ek: str = "") -> Path:
     """<kök>/<ad>_LUHVERES<ek>; doluysa _2, _3… (eski sonuçların üzerine yazılmaz). ek: Toolbox aracının adı
@@ -33,10 +34,12 @@ def teslim_klasoru(video: Path, cikti: Optional[Path] = None, ek: str = "") -> P
     klasörü (Ayarlar → Çıktı klasörü, 0.2.0 F1), yoksa videonun klasörü. Seçilen klasöre ulaşılamıyorsa (disk takılı
     değil, yazılamıyor) uyarı olayı + videonun yanı; oraya da yazılamıyorsa (salt okunur disk, kamera kartı)
     ~/Movies/LUHVERES/ altına."""
+    ad = emojisiz_ad("%s_LUHVERES%s" % (video.stem, ek))
+
     def ilk_bos(kok: Path) -> Path:
-        aday, n = kok / ("%s_LUHVERES%s" % (video.stem, ek)), 2
+        aday, n = kok / ad, 2
         while aday.exists() and any(aday.iterdir()):
-            aday, n = kok / ("%s_LUHVERES%s_%d" % (video.stem, ek, n)), n + 1
+            aday, n = kok / ("%s_%d" % (ad, n)), n + 1
         return aday
 
     kokler = ([cikti] if cikti else []) + [video.parent, Path.home() / "Movies" / "LUHVERES"]

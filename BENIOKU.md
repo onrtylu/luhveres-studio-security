@@ -2,7 +2,7 @@
 
 [English](README.md) · **Türkçe**
 
-LUHVERES STUDIO'nun kurgu motoru kapalı kaynaktır. Ama Gemini API anahtarına ve videolarına dokunan kodu herkes görebilsin diye bu depoya koyduk. Buradaki dosyalar uygulamanın 0.4.0 sürümünün kaynak kodundan **değiştirilmeden** alınmıştır. Kod içindeki açıklamalar Türkçedir.
+LUHVERES STUDIO'nun kurgu motoru kapalı kaynaktır. Ama Gemini API anahtarına ve videolarına dokunan kodu herkes görebilsin diye bu depoya koyduk. Buradaki dosyalar uygulamanın 0.5.0 sürümünün kaynak kodundan **değiştirilmeden** alınmıştır. Kod içindeki açıklamalar Türkçedir.
 
 ## Kısaca
 
@@ -25,7 +25,7 @@ LUHVERES STUDIO'nun kurgu motoru kapalı kaynaktır. Ama Gemini API anahtarına 
 | **Güncelleme kontrolü** | Açılışta `luhveres.com/latest.json` okunur. Hiçbir veri gönderilmez. | Yalnızca standart istek bilgisi (her web sitesinin gördüğü IP adresi gibi) | [`guncelleme.rs`](code/rust/guncelleme.rs) | — |
 | **Program içinden güncelleme** (0.1.1'den itibaren) | Yalnızca "Şimdi güncelle"yi seçerseniz yeni sürüm `indir.luhveres.com`'dan indirilir. Program dosyayı ancak LUHVERES'in imzasını taşıyorsa kurar (anahtarın herkese açık yarısı programın içindedir); imza tutmazsa kurmaz. Anahtarlarınız, lisansınız, ayarlarınız ve modelleriniz yerinde kalır. | Yalnızca standart istek bilgisi | [`guncelleme.rs`](code/rust/guncelleme.rs) (`kur`) | İndirme sayfasında her dosyanın SHA-256 değeri yazar. |
 | **DaVinci Resolve renk betiği** (0.1.2'den itibaren) | Yalnızca Sonuç ekranında "DaVinci betiğini kur"a basarsan: tek bir dosya, `LUHVERES.lua`, DaVinci'nin kendi betik klasörüne kopyalanır (`~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility/`). DaVinci'nin başka hiçbir dosyasına dokunulmaz. Betik yalnızca DaVinci'de sen seçince çalışır (Workspace → Scripts); açık zaman çizelgesindeki işaretleri okur ve klip renklerini verir. Dosya açmaz, internete bağlanmaz. | **Hayır** | [`davinci.rs`](code/rust/davinci.rs), [`LUHVERES.lua`](code/davinci/LUHVERES.lua) | Finder'da o klasörü aç; betik düz metindir. |
-| **Yapay zekâ modelleri** (Whisper, ses temizleme) | İlk kullanımda Hugging Face'ten indirilir. Yalnızca dosya indirme; senden veri gitmez. | **Hayır** | — | — |
+| **Yapay zekâ modelleri** (Whisper, ses temizleme) | İlk kullanımda Hugging Face'ten indirilir. Yalnızca dosya indirme; senden veri gitmez. Konuşmacıları ayırt eden model ile Hızlı temizlik modeli uygulamanın içinde gelir, indirilmez. | **Hayır** | — | — |
 | **"Sorun bildir" e-postası** | Yalnızca sen gönderirsen, kendi e-posta programından gider. İçinde sürüm, arayüz dili, işlemci ve bellek bilgisi var. Anahtar, dosya yolu ve video adı yok. | Yalnızca gönderirsen | [`destek_excerpt.ts`](code/ui/destek_excerpt.ts) | E-posta gönderilmeden önce içeriğini görürsün. |
 
 ## Google'ın kuralları hakkında dürüst bir not
